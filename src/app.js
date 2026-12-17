@@ -1,6 +1,7 @@
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
-const { readData } = require('./store');
+const { readData, writeData } = require('./store');
+const { today, addDays, formatDate } = require('./dates');
 
 const USAGE = [
   'Cách dùng:',
@@ -39,10 +40,45 @@ function booksCommand() {
   return { code: 0, lines };
 }
 
+function borrowCommand(params) {
+  const bookArg = params[0];
+  const readerArg = params[1];
+  if (!bookArg || !readerArg) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>'] };
+  }
+  const books = readData('books');
+  const readers = readData('readers');
+  const loans = readData('loans');
+  const book = findBook(books, bookArg);
+  if (!book) return { code: 1, errors: [`Không có sách ${String(bookArg).trim()}`] };
+  const reader = findReader(readers, readerArg);
+  if (!reader) return { code: 1, errors: [`Không có bạn đọc ${String(readerArg).trim()}`] };
+
+  const now = today();
+  const hasOverdue = loans.some(l => l.reader === reader.code && l.return_date === null && l.due_date < now);
+  if (hasOverdue) return { code: 1, errors: [`${reader.code} có sách quá hạn, cần trả trước khi mượn`] };
+
+  const holding = loans.filter(l => l.reader === reader.code && l.return_date === null).length;
+  if (holding >= 3) return { code: 1, errors: [`${reader.code} đang mượn ${holding} cuốn, không mượn thêm được`] };
+
+  if (remainingCopies(book, loans) <= 0) return { code: 1, errors: [`Sách ${book.code} đã hết bản`] };
+
+  const maxNumber = loans.reduce((max, l) => {
+    const m = /^PM(\d+)$/.exec(l.code);
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 0);
+  const newCode = 'PM' + String(maxNumber + 1).padStart(3, '0');
+  const dueDate = addDays(now, 14);
+  loans.push({ code: newCode, book: book.code, reader: reader.code, borrow_date: now, due_date: dueDate, return_date: null });
+  writeData('loans', loans);
+  return { code: 0, lines: [`Đã tạo phiếu ${newCode}: ${book.code} cho ${reader.code}, hạn trả ${formatDate(dueDate)}`] };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
   if (params[0] === 'books') return booksCommand();
+  if (params[0] === 'borrow') return borrowCommand(params.slice(1));
   return { code: 1, errors: USAGE };
 }
 
