@@ -9,6 +9,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên hoặc tác giả (không dấu, không phân biệt hoa thường)',
 ];
 
 // Mã sách, mã bạn đọc, mã phiếu: bỏ khoảng trắng hai đầu, không phân biệt hoa thường.
@@ -105,6 +106,34 @@ function overdueCommand() {
   return { code: 0, lines };
 }
 
+// Bỏ dấu tiếng Việt, đ/Đ thành d, không phân biệt hoa thường, gộp khoảng trắng.
+function normalizeSearch(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function searchCommand(params) {
+  const keyword = params.join(' ').trim();
+  if (!keyword) return { code: 1, errors: ['Cách dùng: node src/app.js search <từ khóa>'] };
+  const books = readData('books');
+  const loans = readData('loans');
+  const needle = normalizeSearch(keyword);
+  const matches = books.filter(b =>
+    normalizeSearch(b.name).includes(needle) || normalizeSearch(b.author).includes(needle));
+  if (!matches.length) return { code: 0, lines: [`Không tìm thấy sách nào khớp "${keyword}"`] };
+  const lines = matches.map(book => {
+    const left = remainingCopies(book, loans);
+    return `${book.code} | ${book.name} | ${book.author} | ${left > 0 ? `còn ${left}/${book.copies}` : 'hết'}`;
+  });
+  return { code: 0, lines };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -112,6 +141,7 @@ function run(params) {
   if (params[0] === 'borrow') return borrowCommand(params.slice(1));
   if (params[0] === 'return') return returnCommand(params.slice(1));
   if (params[0] === 'overdue') return overdueCommand();
+  if (params[0] === 'search') return searchCommand(params.slice(1));
   return { code: 1, errors: USAGE };
 }
 

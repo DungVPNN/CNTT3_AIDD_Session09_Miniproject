@@ -8,6 +8,7 @@
 - `node scripts/try.js overdue`: thử xem phiếu quá hạn trên bản sao dữ liệu.
 - `node scripts/try.js search mang`: thử tra cứu sách theo tên hoặc tác giả trên bản sao dữ liệu.
 - `node src/app.js books`: chạy app trực tiếp trên thư mục dữ liệu thật (chỉ dùng cho lệnh chỉ đọc).
+- Lệnh mới `search` đã được thêm vào `USAGE` của `src/app.js`: `node src/app.js search <từ khóa>` tìm theo tên sách hoặc tác giả, không dấu, không phân biệt hoa thường.
 - Nhiều lệnh nối nhau trên cùng một bản sao: `node scripts/try.js borrow S03 BD05 + books`.
 - Đổi ngày hôm nay khi thử: đặt biến môi trường `TODAY`, ví dụ `TODAY=2026-12-23 node scripts/try.js overdue`.
 

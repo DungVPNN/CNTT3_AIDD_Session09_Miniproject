@@ -177,3 +177,4 @@ Plan chia làm 5 task nhỏ, làm đúng thứ tự 1 → 5. Mỗi task chỉ s�
 - Expected: `Không tìm thấy sách nào khớp "python"`; `mã thoát 0`.
 - Run: `node scripts/try.js search`
 - Expected: `Cách dùng: node src/app.js search <từ khóa>`; `mã thoát 1`.
+- Trạng thái: đã làm xong.
